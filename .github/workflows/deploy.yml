@@ -1,0 +1,54 @@
+# Baut das Image der Website in Padelbees eigener Registry (ghcr.io/padelbee/the-court).
+#   Push auf main -> Tag dev-<commit-sha>. Das ist die Dev-Umgebung thecourtdev.devvibe.io,
+#                    Argo CD Image Updater im devvibe-Cluster rollt den neuen Tag dort aus.
+#   Push auf live -> Tags <commit-sha> und latest. Das ist the-court.com, ebenfalls
+#                    per Argo CD Image Updater im devvibe-Cluster ausgerollt.
+# Livegang: git push origin main:live
+# Kein Cluster-Zugang in diesem Repo nötig, nur der normale GITHUB_TOKEN.
+name: Build & Push Image
+
+on:
+  push:
+    branches: [main, live]
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/padelbee/the-court
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags festlegen
+        id: tags
+        run: |
+          if [ "${GITHUB_REF_NAME}" = "live" ]; then
+            echo "tags=${IMAGE}:${GITHUB_SHA},${IMAGE}:latest" >> "$GITHUB_OUTPUT"
+          else
+            echo "tags=${IMAGE}:dev-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}

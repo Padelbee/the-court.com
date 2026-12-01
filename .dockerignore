@@ -1,0 +1,8 @@
+.git
+.github
+.dockerignore
+Dockerfile
+*.md
+# nginx/default.conf wird für den Build gebraucht, bleibt aber nicht in der Website
+nginx/*
+!nginx/default.conf
