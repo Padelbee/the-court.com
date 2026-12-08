@@ -99,7 +99,7 @@ const META={start:["Build a padel facility: planning to operation | THE COURT","
  motions:["Padel at a tennis club: joint venture MRC | THE COURT","Padel at your club with no investment of your own: the joint venture of THE COURT and Motions Racket Club builds and operates, your club leases out the land."],
  events:["Padel-Events: Rafa Nadal Padel Tour & Messen | THE COURT","Rafa Nadal Padel Tour 2026 in Munich, D\u00fcsseldorf and Berlin, Best-of-Three-Challenge and racket sports at trade fairs such as f.re.e Munich. All the details here."],
  impressum:["Impressum | THE COURT GmbH","Legal notice of THE COURT GmbH (Padelbee), M\u00fcnchner Str. 15, 85774 Unterf\u00f6hring: contact, commercial register HRB 314787 at the Munich Local Court and VAT ID no."],
- datenschutz:["Datenschutzerkl\u00e4rung | THE COURT GmbH","Privacy policy of the-court.com: no cookies, no tracking, hosting via GitHub Pages and an overview of your rights under the GDPR."]};
+ datenschutz:["Datenschutzerkl\u00e4rung | THE COURT GmbH","Privacy policy of THE COURT GmbH for the-court.com: hosting, cookies and consent, Google Analytics and the rights of data subjects."]};
 function setMeta(v){ const m=META[v]||META.start; document.title=m[0]; let d=document.querySelector('meta[name=description]'); if(d) d.setAttribute('content',m[1]); let c=document.querySelector('link[rel=canonical]'); if(c) c.setAttribute('href','https://the-court.com/'+(v==='start'?'':'#'+v)); }
 function route(){ let h=decodeURIComponent(location.hash.slice(1)); let refId=null, postSlug=null; if(h.startsWith('referenzen/')){ refId=h.slice(11); h='referenzen'; } if(h.startsWith('blog/')){ postSlug=h.slice(5); h='blog'; } let v=VIEWS.includes(h)?h:null, t=null;
   if(!v && h){ t=document.getElementById(h); const pv=t&&t.closest('.view'); v=pv?pv.dataset.view:'start'; }
@@ -151,3 +151,141 @@ addEventListener('hashchange',route); route();
   if(!RM){ document.querySelectorAll('.variant').forEach(v=>io2.observe(v)); }
 })();
 
+
+/* ===== Cookie-Einwilligung (eigenstaendiges Modul) ===== */
+(function(){
+  /* Google-Tag-Manager-Container (Format GTM-XXXXXXX); leer = nichts von Google laden. */
+  const GTM_ID='GTM-M3XWTNVH';
+  const KEY='tc_consent';
+  const root=(typeof __R==='string')?__R:'';
+  const lang=((document.documentElement.getAttribute('lang')||'de').toLowerCase().indexOf('en')===0)?'en':'de';
+  const T={
+    de:{title:'Cookies & Statistik',
+        text:'Wir möchten mit Google Analytics messen, wie unsere Website genutzt wird. Dafür werden Cookies gesetzt und Daten an Google übertragen, auch in die USA. Das geschieht nur mit deiner Einwilligung. Du kannst sie jederzeit über „Cookie-Einstellungen“ unten auf der Seite widerrufen.',
+        privacy:'Datenschutz',imprint:'Impressum',decline:'Ablehnen',accept:'Akzeptieren',settings:'Cookie-Einstellungen',label:'Cookie-Einwilligung'},
+    en:{title:'Cookies & analytics',
+        text:'We would like to use Google Analytics to measure how our website is used. This sets cookies and transfers data to Google, including to the USA. This only happens with your consent. You can withdraw it at any time via “Cookie settings” at the bottom of the page.',
+        privacy:'Privacy policy',imprint:'Legal notice',decline:'Decline',accept:'Accept',settings:'Cookie settings',label:'Cookie consent'}
+  }[lang];
+
+  function read(){
+    try{
+      const raw=window.localStorage.getItem(KEY); if(!raw) return null;
+      const o=JSON.parse(raw);
+      if(o&&o.v===1&&typeof o.analytics==='boolean') return o;
+    }catch(e){}
+    return null;
+  }
+  function write(analytics){
+    try{ window.localStorage.setItem(KEY,JSON.stringify({v:1,analytics:analytics,ts:new Date().toISOString()})); }catch(e){}
+  }
+
+  let loaded=false;
+  function loadGA(){
+    if(loaded||!GTM_ID) return;
+    loaded=true;
+    window.dataLayer=window.dataLayer||[];
+    window.gtag=function(){ window.dataLayer.push(arguments); };
+    window.gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+    window.gtag('js',new Date());
+    window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+    const s=document.createElement('script');
+    s.async=true;
+    s.src='https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(GTM_ID);
+    document.head.appendChild(s);
+  }
+
+  function deleteGaCookies(){
+    const host=location.hostname, parts=host.split('.'), domains=[null,host,'.'+host];
+    for(let i=1;i<parts.length-1;i++) domains.push('.'+parts.slice(i).join('.'));
+    document.cookie.split(';').forEach(function(c){
+      const name=c.split('=')[0].trim();
+      if(!(name.indexOf('_ga')===0||name.indexOf('_gcl')===0||name==='_gid'||name.indexOf('_gat')===0)) return;
+      domains.forEach(function(d){
+        document.cookie=name+'=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'+(d?'; domain='+d:'');
+      });
+    });
+  }
+
+  let banner=null;
+  function close(){ if(banner&&banner.parentNode) banner.parentNode.removeChild(banner); banner=null; }
+
+  function choose(analytics){
+    const before=read();
+    const wasOn=!!(before&&before.analytics);
+    write(analytics);
+    close();
+    if(analytics){ loadGA(); return; }
+    if(wasOn||loaded){
+      deleteGaCookies();
+      if(loaded) location.reload();
+    }
+  }
+
+  function el(tag,cls,txt){
+    const n=document.createElement(tag);
+    if(cls) n.className=cls;
+    if(txt!=null) n.textContent=txt;
+    return n;
+  }
+
+  function open(focus){
+    if(banner) { if(focus) banner.querySelector('button').focus(); return; }
+    const b=el('div','cc-banner');
+    b.setAttribute('role','dialog');
+    b.setAttribute('aria-label',T.label);
+    b.setAttribute('aria-describedby','cc-text');
+    const box=el('div','cc-box');
+    const body=el('div','cc-body');
+    body.appendChild(el('p','cc-title',T.title));
+    const p=el('p','cc-text',T.text); p.id='cc-text';
+    body.appendChild(p);
+    const links=el('p','cc-links');
+    const a1=el('a',null,T.privacy); a1.href=root+'datenschutz/';
+    const a2=el('a',null,T.imprint); a2.href=root+'impressum/';
+    links.appendChild(a1); links.appendChild(a2);
+    body.appendChild(links);
+    const act=el('div','cc-actions');
+    const no=el('button','cc-btn',T.decline); no.type='button';
+    const yes=el('button','cc-btn',T.accept); yes.type='button';
+    no.addEventListener('click',function(){ choose(false); });
+    yes.addEventListener('click',function(){ choose(true); });
+    act.appendChild(no); act.appendChild(yes);
+    box.appendChild(body); box.appendChild(act);
+    b.appendChild(box);
+    document.body.appendChild(b);
+    banner=b;
+    if(focus) no.focus();
+  }
+
+  function addFooterLinks(){
+    document.querySelectorAll('.foot-links').forEach(function(f){
+      if(f.querySelector('[data-cookie-settings]')) return;
+      const a=el('a',null,T.settings);
+      a.href='#'; a.setAttribute('role','button'); a.setAttribute('data-cookie-settings','');
+      f.appendChild(a);
+    });
+  }
+
+  function init(){
+    addFooterLinks();
+    document.addEventListener('click',function(e){
+      const t=e.target&&e.target.closest?e.target.closest('[data-cookie-settings]'):null;
+      if(!t) return;
+      e.preventDefault();
+      open(true);
+    });
+    document.addEventListener('keydown',function(e){
+      if(e.key!==' '&&e.key!=='Spacebar') return;
+      const t=e.target&&e.target.closest?e.target.closest('a[data-cookie-settings]'):null;
+      if(!t) return;
+      e.preventDefault();
+      open(true);
+    });
+    const c=read();
+    if(c===null) open(false);
+    else if(c.analytics) loadGA();
+  }
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
