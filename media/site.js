@@ -162,10 +162,16 @@ addEventListener('hashchange',route); route();
   const T={
     de:{title:'Cookies & Statistik',
         text:'Wir möchten mit Google Analytics messen, wie unsere Website genutzt wird. Dafür werden Cookies gesetzt und Daten an Google übertragen, auch in die USA. Das geschieht nur mit deiner Einwilligung. Du kannst sie jederzeit über „Cookie-Einstellungen“ unten auf der Seite widerrufen.',
-        privacy:'Datenschutz',imprint:'Impressum',decline:'Ablehnen',accept:'Akzeptieren',settings:'Cookie-Einstellungen',label:'Cookie-Einwilligung'},
+        privacy:'Datenschutz',imprint:'Impressum',decline:'Ablehnen',accept:'Akzeptieren',prefs:'Einstellungen',settings:'Cookie-Einstellungen',prefsTitle:'Cookie-Einstellungen',
+        necessary:'Notwendig',necessaryText:'Speichert nur deine Auswahl in diesem Browser. Keine Weitergabe an Dritte.',
+        stats:'Statistik',statsText:'Google Analytics über den Google Tag Manager. Misst, wie die Website genutzt wird. Daten gehen an Google, auch in die USA.',
+        save:'Auswahl speichern',acceptAll:'Alle akzeptieren',back:'Zurück'},
     en:{title:'Cookies & analytics',
         text:'We would like to use Google Analytics to measure how our website is used. This sets cookies and transfers data to Google, including to the USA. This only happens with your consent. You can withdraw it at any time via “Cookie settings” at the bottom of the page.',
-        privacy:'Privacy policy',imprint:'Legal notice',decline:'Decline',accept:'Accept',settings:'Cookie settings',label:'Cookie consent'}
+        privacy:'Privacy policy',imprint:'Legal notice',decline:'Decline',accept:'Accept',prefs:'Settings',settings:'Cookie settings',prefsTitle:'Cookie settings',
+        necessary:'Necessary',necessaryText:'Only stores your choice in this browser. No sharing with third parties.',
+        stats:'Statistics',statsText:'Google Analytics via Google Tag Manager. Measures how the website is used. Data is sent to Google, including to the USA.',
+        save:'Save selection',acceptAll:'Accept all',back:'Back'}
   }[lang];
 
   function read(){
@@ -207,8 +213,8 @@ addEventListener('hashchange',route); route();
     });
   }
 
-  let banner=null;
-  function close(){ if(banner&&banner.parentNode) banner.parentNode.removeChild(banner); banner=null; }
+  let banner=null, dialog=null, fromFooter=false;
+  function close(){ if(banner&&banner.parentNode) banner.parentNode.removeChild(banner); banner=null; dialog=null; fromFooter=false; }
 
   function choose(analytics){
     const before=read();
@@ -228,34 +234,89 @@ addEventListener('hashchange',route); route();
     if(txt!=null) n.textContent=txt;
     return n;
   }
-
-  function open(focus){
-    if(banner) { if(focus) banner.querySelector('button').focus(); return; }
-    const b=el('div','cc-banner');
-    b.setAttribute('role','dialog');
-    b.setAttribute('aria-label',T.label);
-    b.setAttribute('aria-describedby','cc-text');
-    const box=el('div','cc-box');
-    const body=el('div','cc-body');
-    body.appendChild(el('p','cc-title',T.title));
-    const p=el('p','cc-text',T.text); p.id='cc-text';
-    body.appendChild(p);
-    const links=el('p','cc-links');
+  function btn(cls,txt,fn){
+    const b=el('button','cc-btn '+cls,txt); b.type='button';
+    b.addEventListener('click',fn);
+    return b;
+  }
+  function links(){
+    const l=el('p','cc-links');
     const a1=el('a',null,T.privacy); a1.href=root+'datenschutz/';
     const a2=el('a',null,T.imprint); a2.href=root+'impressum/';
-    links.appendChild(a1); links.appendChild(a2);
-    body.appendChild(links);
+    l.appendChild(a1); l.appendChild(a2);
+    return l;
+  }
+  function toggleRow(id,name,desc,checked,disabled){
+    const row=el('div','cc-row');
+    const lab=el('label','cc-switch');
+    lab.setAttribute('for',id);
+    const inp=document.createElement('input');
+    inp.type='checkbox'; inp.id=id; inp.checked=checked; inp.disabled=disabled;
+    inp.setAttribute('aria-describedby',id+'-d');
+    lab.appendChild(inp);
+    lab.appendChild(el('span','cc-track'));
+    lab.appendChild(el('span','cc-name',name));
+    row.appendChild(lab);
+    const d=el('p','cc-desc',desc); d.id=id+'-d';
+    row.appendChild(d);
+    return {row:row,input:inp};
+  }
+
+  /* Erste Ansicht: Ablehnen, Einstellungen, Akzeptieren */
+  function viewMain(focus){
+    dialog.textContent='';
+    const h=el('h2','cc-title',T.title); h.id='cc-title';
+    dialog.appendChild(h);
+    dialog.appendChild(el('p','cc-text',T.text));
     const act=el('div','cc-actions');
-    const no=el('button','cc-btn',T.decline); no.type='button';
-    const yes=el('button','cc-btn',T.accept); yes.type='button';
-    no.addEventListener('click',function(){ choose(false); });
-    yes.addEventListener('click',function(){ choose(true); });
-    act.appendChild(no); act.appendChild(yes);
-    box.appendChild(body); box.appendChild(act);
-    b.appendChild(box);
-    document.body.appendChild(b);
-    banner=b;
+    const no=btn('cc-btn-no',T.decline,function(){ choose(false); });
+    const set=btn('cc-btn-set',T.prefs,function(){ viewSettings(true); });
+    const yes=btn('cc-btn-yes',T.accept,function(){ choose(true); });
+    act.appendChild(no); act.appendChild(set); act.appendChild(yes);
+    dialog.appendChild(act);
+    dialog.appendChild(links());
     if(focus) no.focus();
+  }
+
+  /* Einstellungen: Schalter Notwendig (fest an) und Statistik */
+  function viewSettings(focus){
+    const c=read();
+    dialog.textContent='';
+    const h=el('h2','cc-title',T.prefsTitle); h.id='cc-title';
+    dialog.appendChild(h);
+    const list=el('div','cc-rows');
+    list.appendChild(toggleRow('cc-sw-necessary',T.necessary,T.necessaryText,true,true).row);
+    const stat=toggleRow('cc-sw-stats',T.stats,T.statsText,!!(c&&c.analytics),false);
+    list.appendChild(stat.row);
+    dialog.appendChild(list);
+    const act=el('div','cc-actions');
+    const save=btn('cc-btn-no',T.save,function(){ choose(stat.input.checked); });
+    const all=btn('cc-btn-yes',T.acceptAll,function(){ choose(true); });
+    act.appendChild(save); act.appendChild(all);
+    dialog.appendChild(act);
+    const back=btn('cc-btn-back',T.back,function(){ viewMain(true); });
+    dialog.appendChild(back);
+    dialog.appendChild(links());
+    if(focus) stat.input.focus();
+  }
+
+  /* settings=true: direkt die Einstellungen zeigen (Footer-Link) */
+  function open(settings){
+    if(banner){
+      if(settings) viewSettings(true);
+      else if(dialog) dialog.focus();
+      return;
+    }
+    fromFooter=!!settings;
+    const b=el('div','cc-overlay');
+    const d=el('div','cc-dialog');
+    d.setAttribute('role','dialog');
+    d.setAttribute('aria-labelledby','cc-title');
+    d.tabIndex=-1;
+    b.appendChild(d);
+    document.body.appendChild(b);
+    banner=b; dialog=d;
+    if(settings) viewSettings(true); else viewMain(true);
   }
 
   function addFooterLinks(){
@@ -276,6 +337,11 @@ addEventListener('hashchange',route); route();
       open(true);
     });
     document.addEventListener('keydown',function(e){
+      if(e.key==='Escape'||e.key==='Esc'){
+        /* Schliessen ohne Auswahl nur, wenn schon eine Auswahl gespeichert ist und das Fenster ueber den Footer-Link kam */
+        if(banner&&fromFooter&&read()!==null){ e.preventDefault(); close(); }
+        return;
+      }
       if(e.key!==' '&&e.key!=='Spacebar') return;
       const t=e.target&&e.target.closest?e.target.closest('a[data-cookie-settings]'):null;
       if(!t) return;
