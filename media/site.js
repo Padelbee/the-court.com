@@ -351,6 +351,7 @@ addEventListener('hashchange',route); route();
     const c=read();
     if(c===null) open(false);
     else if(c.analytics) loadGA();
+    else deleteGaCookies(); /* Reste entfernen, die Google beim Verlassen der Seite nach einem Widerruf noch geschrieben hat */
   }
 
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
